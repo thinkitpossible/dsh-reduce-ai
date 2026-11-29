@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "论文 AI 痕迹闭环",
+    "description": "检测论文里的 AI 生成痕迹，生成定向处方，用 Harness 模型逐段改写，复核保真并逐轮门禁。侧边栏提供入口，每一步有独立页面。",
+    "detail": "docs/DETAIL.md"
+  }
+}

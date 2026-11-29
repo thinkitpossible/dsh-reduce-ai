@@ -1,0 +1,19 @@
+# Runtime state written by the plugin page (engine root, interpreter, model choice)
+.runtime/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.swp
+.vscode/
+.idea/
+
+# Local uploads, caches and scratch output
+uploads/
+cache/
+runs/
+logs/
+node_modules/

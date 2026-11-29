@@ -1,0 +1,7 @@
+- insert:
+    - id: sop-aigc
+      name: dsh-sop-aigc
+      config:
+        root: sop_aigc
+        python: python
+        apiPrefix: /sop-aigc/api

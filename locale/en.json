@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AI-trace loop",
+    "description": "Detects AI-generated text in a thesis, prescribes directed revisions, rewrites paragraph by paragraph with a Harness model, reviews fidelity, and gates each round. Adds a sidebar entry with per-step pages.",
+    "detail": "docs/DETAIL.md"
+  }
+}
