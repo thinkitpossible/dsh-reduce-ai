@@ -1,0 +1,106 @@
+# 段落画像 → 手法路由（2026-11-29 实测沉淀）
+# 引擎读取顺序：先看数值密度/列举，再看通道主因，最后落到默认组合。
+version: 1
+thresholds:
+  numeric_protected: 6      # 受保护片段 ≥6 视为数值密集
+  numeric_digits: 8         # 或数字字符 ≥8
+  enumeration_dunhao: 2     # 顿号 ≥2 组视为列举型
+  long_para_chars: 180      # 长段
+  long_sentence_chars: 45   # 单句 ≥45 字视为长句
+  short_para_chars: 60      # 短段
+  d3_high: 0.60
+  d1_high: 0.50
+  d2b_high: 0.90
+  # ---- 结构改写（2026-11-29）：数据主导段允许动结构 ----
+  structure_split_coverage: 0.35    # 受保护覆盖 ≥35% 才值得拆
+  structure_data_part_chars: 120    # 承载数字的那一段不得短于此（115 字实测反升）
+  structure_insert_chars: 150       # 每个插段上限
+  structure_max_ops: 20             # 单轮最多改这么多段的结构
+
+rules:
+  - id: numeric
+    when: "protected>=6 or digits>=8"
+    techniques: [T1, T2]
+    name: 数值逐项判定 + 扩解释句
+    why: 保护片段占满，只剩连接词可动，必须靠逐项拆分与扩句稀释似然
+  - id: enumeration
+    when: "dunhao>=2"
+    techniques: [T5, T2]
+    name: 拆顿号排比 + 扩解释句
+    why: D1 三段式与 D2b 模板段同时命中
+  - id: long
+    when: "chars>180 or long_sentences>=2"
+    techniques: [T3, T4]
+    name: 长短句穿插 + 重组句界
+    why: D1 句长 CV 与 D2b 模板节奏
+  - id: short
+    when: "chars<60"
+    techniques: [T2]
+    name: 补解释句
+    why: 短段最容易被判“单句收尾”，扩句成本最低
+  - id: d3
+    when: "d3>=0.60"
+    techniques: [T2]
+    name: 扩解释句优先
+    why: 似然通道是主因，只有增加非模板信息量才降得动
+  - id: d1
+    when: "d1>=0.50"
+    techniques: [T5, T6]
+    name: 拆排比 + 删标签化与元话语
+    why: 规则通道是主因
+  - id: d2b
+    when: "d2b>=0.90"
+    techniques: [T3, T4]
+    name: 长短句穿插 + 重组句界
+    why: 论文域判别器在认模板段
+- id: structure
+    when: "digits>=8 or d2b>=0.95 or protected_ratio>=0.5"
+    techniques: [T8, T2]
+    name: 结构干预（拆段 / 段间插解释 / 段内重排）
+    why: 数值枚举与 D2b 锁分段换措辞压不动（整配方实测反升），只能动结构；数字与引文逐字保留，按段组整验
+default:
+  techniques: [T2, T3]
+  name: 扩解释 + 长短句穿插
+# ── 配方（多技能搭配，2026-11-29 实测排序）──────────────────────────────
+# 每条配方是“skill §部分”的有序组合；顺序不可随意对调（先结构后替换）。
+recipes:
+  R1_知网双刀:
+    steps: [cnki-aigc §模式1 句法节奏, cnki-aigc §模式2 信息密度, blader-humanizer §2 单句收尾复查]
+    measured: {P222: -0.283, P108: +0.018, P247: +0.132}
+    use_when: "d3>=0.60 且 chars>=150 且 digits<8"
+  R2_科研打底知网收口:
+    steps: [paper-skill 段落契约 Role/Topic/Development/Exit, cnki-aigc §模式3 术语句法位]
+    measured: {P222: -0.063, P108: +0.173, P247: +0.087}
+    use_when: "段落有两个论点或段尾无推进（人工判断），且 chars>=120"
+  R3_去机器味知网连词:
+    steps: [blader-humanizer §2/§6/§13, cnki-aigc §模式4 连接词功能化]
+    measured: {P222: -0.166, P108: -0.198, P247: +0.044}
+    use_when: "d1>=0.50 或含三连顿号/单句收尾；短段首选"
+  R4_收尾替换:
+    steps: [aigc-reduce 确定性替换表, cnki-aigc §模式2 密度补句]
+    measured: {P222: -0.013, P108: +0.059, P247: +0.164}
+    use_when: "所有结构改动完成后作为收尾；不得单独使用"
+immunity:
+  rule: "d2b>=0.95 且 digits>=8"
+  note: "D2b 论文域判别器对数字枚举段锁分 0.97-0.99，任何配方都会被吃掉；这类段的出路不是换措辞，而是走 T8 结构干预（拆段/插解释），或在允许时把枚举转成表格。"
+order_rule: "先结构（知网/去机器味/科研契约）后替换（aigc-reduce）；顺序相反实测 +0.002，基本等于白做。"
+
+# ── 结构干预（T8）纪律，2026-11-29 实测 ──────────────────────────────────
+structure_policy:
+  allowed: [split, insert, merge, reorder]
+  default_by_type:
+    digits>=8: insert             # 数字段只插解释；原文 <300 字时拆段会把 D1 拉满（实测）
+    d2b>=0.95: insert
+    protected_ratio>=0.5: insert
+  split_gate:
+    - "原文 ≥300 字才允许拆；数字段拆到 100–130 字时 D1 0.28→0.78、fused 0.62→0.80"
+  split_rules:
+    - "承载数字的那一段必须 ≥120 字；115 字实测 D1 0.278→0.397、D3 0.80→0.94，反升"
+    - "拆点放在句号或分号边界，不许把一组数字拆到两段里"
+    - "拆后每段 ≥40 字，2–3 段"
+  insert_rules:
+    - "只写口径 / 条件 / 读法三件事，≤150 字，不带任何数字、引用、新条件"
+    - "位置：该段组最后一段之后；每段最多 1 个插段"
+    - "插段是稀释手段：它把低分文字加进判分字数，压低按字数加权的 AI 占比"
+  refusal:
+    - "纯数值枚举段（>12 个数）拆完会让数字分散到多段、无法核对，改走表格化（table 预留，尚未实现）"

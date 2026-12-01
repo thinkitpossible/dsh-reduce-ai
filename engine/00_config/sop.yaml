@@ -1,0 +1,128 @@
+# ============================================================
+# SOP v3 配置 · 论文 AI 痕迹检测 → 定向修改 → 复核 → 复检门禁
+# 依据：SOP_设计提案_v3.md（2026-11-27）+ v2 §5 逐步规格
+# ============================================================
+version: 3
+# 引擎根目录以 sop.py 所在目录为准（ROOT = Path(__file__).parent），这里只作展示。
+run_root: .
+# 解释器由插件「设置」页或首装引导写入 .runtime/settings.json；auto 表示按 PATH 探测 64 位 Python。
+python: auto
+
+input:
+  # 首装为空；文章由插件「00 上传」页封存到 01_input/source.docx。
+  # expect_paragraphs / expect_chars 不设：验收脚本会按实际输入自动取值。
+  docx: ""
+
+models:
+  d2a: models/raw/d2a_roberta_fp16     # Hello-SimpleAI/chatgpt-detector-roberta-chinese (fp16)
+  d2b: models/raw/d2b_bert_fp16        # AnxForever/chinese-ai-detector-bert (fp16)
+  d3:  models/raw/d3_qwen3_0.6b        # Qwen/Qwen3-0.6B-Base (bf16)
+  d2a_temperature: 1.0
+  d2b_temperature: 0.8165              # 作者标定温度（ECE 0.0034）
+  max_len: 256                         # D2a/D2b 训练长度（含特殊token）
+  window_overlap: 64                   # 窗口重叠，不是步长
+  d3_max_len: 512                      # D3 独立上下文窗口
+  d3_window_overlap: 64
+  curvature: false                     # 实验性曲率，默认关闭
+  curvature_samples: 10
+  batch_size: 64
+  device: cuda
+
+# ---- 融合权重（Step 0 标定可覆盖）----
+weights:
+  d1: 0.30
+  d2: 0.40
+  d3: 0.30
+  d2a: 0.50    # 第二路内部：HC3 基线
+  d2b: 0.50    # 第二路内部：2026 论文域
+
+bands:
+  human_max: 0.40
+  ai_min: 0.60
+  gray_disagree: 0.35
+
+# ---- 结构改写许可（2026-11-29）：数据主导段允许动结构 ----
+# 数值枚举、D2b 锁分段，单靠换措辞压不下去；放开拆段、段间插解释、段内重排，
+# 但字符层面的保真（数字/引文/术语/受保护片段的多重集合）仍按“段组”整体校验。
+structure:
+  allow: true
+  allow_split: true          # 一段拆成 2–3 个自然段；原文 <300 字时引擎不拆（见 routing structure_policy）
+  max_parts: 3
+  min_part_chars: 40         # 拆出来的每段至少这么多字，避免造短句串
+  min_data_part_chars: 120   # 承载数字的那一段不得短于这个数：实测 115 字时 D1/D3 反升
+  min_split_data_coverage: 0.35   # 数字/受保护内容占比低于这条线的段落不值得拆，只插解释
+  allow_insert: true         # 段间插入解释性自然段（口径/条件/读法），不改原段文字
+  insert_max_chars: 150
+  max_inserts_per_para: 1
+  allow_merge: false         # 合并会减少段数，版式与结构校验风险更高，先关
+  allow_reorder: true        # 段内句子顺序可调（不改数字与引文）
+  derived_id_pattern: "^(P\\d+)-(?:s|i)\\d+$"
+  exempt_from_count_invariant: true   # 段落数守恒不再硬校验，改为“组覆盖 + 标题序列 + 字符多重集”
+  max_changed_paragraphs: 20          # 单轮最多动这么多段的结构，防止整篇散架
+
+# ---- Step 5 门禁（标准档，提案 §9-A 建议值）----
+gate:
+  profile: standard
+  regression_rollback: false   # 2026-11-29 关闭逐段回归回滚（多轮递进时会把净收益整段抹掉）
+  regression_epsilon: 0.03
+  T1_ai_ratio: 0.25        # 综合 AI 率（2026-11-29 作者指令：≤25% 即通过，原 0.20）
+  composite_only_pass: true  # 综合分达标即通过：单段最高 / high_frac / top20 / 分歧降为仅展示
+  T2_top_risk: 0.45        # 单段最高（advisory）
+  T3_mean_disagree: 0.30   # 三通道平均分歧
+  T4_high_frac: 0.0        # 高风险段字数占比
+  T5_d2_disagree: 0.30     # 单段差值>0.35的段落占比上限（v3 §7 #14）
+  change_ratio_min: null   # 2026-11-29 按作者指令取消下限：修改率只记录，不判死
+  change_ratio_max: null   # 同上取消上限
+  change_ratio_scope: doc    # 口径仍按正文统计，仅作展示
+  max_rounds: 3
+
+# ---- Step 2 处方 ----
+plan:
+  risk_threshold: 0.20
+  d1_threshold: 85
+  target: 0.40
+  gray_policy: keep        # 本轮按“中高AI段全改”指令放开灰区（原 defer）
+
+# ---- AI 率判分范围（2026-11-29）：非正文不计入 ----
+judge_scope:
+  body_start: "1 绪论"      # 从这个标题起的第一段正文开始计分
+  body_end: "参考文献"       # 到这里为止；参考文献与致谢、封面/声明/摘要/目录都不计
+
+# ---- 保真闸门（2026-11-29）：字符相似度交给人/模型动态判定 ----
+fidelity:
+  allow_model_waiver: true   # 改写方可对该段给出语义保真结论并采纳
+  floor_similarity: 0.0      # 相似度只记录不否决（model 判定为准，数值供审计）
+
+# ---- D1 规则通道 ----
+d1:
+  terms_file: 00_config/terms.txt
+  connectors: [因此, 从而, 进而, 由此, 所以, 于是, 因而, 并且, 同时, 此外]
+  colloquial: [说白了, 搞定, 抓狂, 拿捏, 一条龙, 整活, 翻车, 踩坑, 爆肝, 硬核, 手感, 玩法怪, 接不住, 白折腾, 讲真, 反正, 这事儿, 撑起来, 真的强, 拉满]
+  template_openers:
+    - "^随着.{0,30}(?:的发展|的推进|的普及|的兴起)"
+    - "^近年来"
+    - "^在.{0,20}背景下"
+    - "^综上所述"
+    - "^总而言之"
+    - "^众所周知"
+    - "具有重要意义"
+    - "具有(?:广阔|良好|重要)的?(?:应用|发展)前景"
+    - "值得(?:深入)?(?:探讨|研究)"
+  caveman:                      # 空洞/膨胀词
+    - "至关重要"
+    - "不可忽视"
+    - "不可或缺"
+    - "极其重要"
+    - "意义重大"
+    - "全面提升"
+    - "有效提升"
+    - "大幅提升"
+  hedges: ["可能", "或许", "在一定程度上", "某种程度上", "大体上", "基本上", "似乎", "大约"]
+
+paths:
+  input_md: 01_input/source.md
+  paras: 01_input/paras.json
+  report_json: 03_report/report_v0.json
+  report_md: 03_report/report_v0.md
+  heatmap: 03_report/heatmap_v0.csv
+  calib: 00_config/calibration.json

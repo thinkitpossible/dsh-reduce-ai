@@ -2,7 +2,7 @@
 
 把「AI 痕迹检测 → 定向处方 → 逐段改写 → 保真复核 → 复检门禁」这条 SOP 装进 DeepSeek Harness 的侧边栏。侧边栏图标进入主面板，五个页面；门禁不再是单独一页，判据并进复核页。
 
-插件本身不含论文内容、模型权重或检测引擎：它负责三件事——把引擎当子进程驱动、把产物读成页面、把需要模型的那几步交给 Harness 当前的模型。
+插件内置了检测引擎的代码（`engine/`），但不含论文内容，也不含模型权重：它负责三件事——把引擎当子进程驱动、把产物读成页面、把需要模型的那几步交给 Harness 当前的模型。模型权重在首装时从国内镜像拉到本地。
 
 > 下面所有截图都来自真实运行，但**论文正文、个人文件名与模型路由列表已隐去**。
 
@@ -81,32 +81,43 @@
 
 ## 安装
 
+三分钟，全部国内源：
+
+```bash
+git clone https://github.com/thinkitpossible/dsh-reduce-ai.git
+cd dsh-reduce-ai
+npm run setup        # 找 64 位 Python → 装依赖（清华源）→ 下模型（hf-mirror）→ 自检
+```
+
+`npm run setup` 只准备本机环境，不改 dsh 配置；也可分步：
+
+| 命令 | 做什么 |
+|---|---|
+| `npm run setup:deps` | 只装 `engine/requirements.txt`（清华 PyPI 源） |
+| `npm run setup:models` | 只下模型（hf-mirror.com，失败回退 modelscope） |
+| `npm run setup:check` | 只体检：`sop.py env` + 模型清单 |
+
 ### 依赖
 
 | 依赖 | 说明 |
 |---|---|
 | DeepSeek Harness | 宿主。插件挂一条 `/sop-aigc/api` 前缀路由，只接受同源请求 |
-| 本地 SOP 引擎 | 一个含 `sop.py` 的目录（`00_config` … `09_acceptance` 产物树）。路径在「设置」页填，默认按相对名 `sop_aigc` 解析 |
-| Python 64 位 | 引擎入口。默认取 PATH 上的 `python`，可在「设置」页改成绝对路径 |
-| 模型 | 用 Harness 已配置的路由；改写、处方、复核、对话都走同一个选择 |
-
-引擎是独立项目，不在本仓库里。缺引擎时页面会直接报「引擎入口缺失」，不会假装能跑。
+| 本地 SOP 引擎 | **已内置在 `engine/`**（`sop.py` + `00_config` … `09_acceptance` 产物树），clone 即用 |
+| Python 64 位 | 引擎入口。默认自动探测 64 位解释器（32 位装不了 torch），可在「设置」页改成绝对路径 |
+| 模型 | 约 2.2 GB：D2a HC3 / D2b 论文域 / D3 Qwen3-0.6B。首装由 `npm run setup` 或首页按钮从国内镜像下载 |
+| 改写模型 | 用 Harness 已配置的路由；改写、处方、复核、对话都走同一个选择 |
 
 ### 挂载
 
-```bash
-git clone https://github.com/thinkitpossible/dsh-reduce-ai.git
-```
-
-把插件目录加进你的 dsh profile 的 `cordis.patch.yml` insert 列表：
+把仓库目录加进 dsh profile 的 `cordis.patch.yml` insert 列表（`root` 默认就是内置的 `engine`，clone 后不用改）：
 
 ```yaml
 - insert:
     - id: sop-aigc
       name: dsh-sop-aigc
       config:
-        root: /absolute/path/to/sop_aigc   # 换成你的引擎目录
-        python: python
+        root: engine
+        python: ""            # 留空 = 自动探测 64 位解释器
         apiPrefix: /sop-aigc/api
 ```
 
@@ -116,7 +127,29 @@ git clone https://github.com/thinkitpossible/dsh-reduce-ai.git
 cp -r dsh-reduce-ai "$HOME/.dsh/profiles/main/node_modules/dsh-sop-aigc"
 ```
 
-装完重启 dsh，侧边栏出现「论文闭环」。进「⚙ 设置」确认引擎根目录与解释器能通过自检。
+装完重启 dsh，侧边栏出现「论文闭环」。
+
+### 首装自检（首页第一张卡）
+
+重启后进插件首页，第一张卡就是 **「环境完整性 · 首装引导」**，逐项体检：
+
+| 项 | 判定 |
+|---|---|
+| 引擎入口 `sop.py` | 存在 / 缺失 |
+| 64 位 Python | 自动探测；`python` 是 32 位时会被换成可用的 64 位路径 |
+| Python 依赖 | 9 个模块真实 import 一遍（`find_spec` 会漏掉 numpy ABI 这类装坏的情况） |
+| 检测模型 d2a / d2b / d3 | 权重文件存在与体积（约 2.2 GB） |
+| 引擎配置 | `00_config/sop.yaml`、`terms.txt` |
+| 改写技能 | `skills/**/SKILL.md` 数量 |
+
+缺什么就点对应按钮：
+
+- **下载缺失模型（国内镜像）** → `hf-mirror.com`，失败回退 `huggingface.co` 与 `modelscope`，进度实时刷在卡片里；
+- **安装 Python 依赖** → 清华 PyPI 源装 `engine/requirements.txt`。
+
+缺模型时页面不假装能跑：检测会明确报缺哪几路，而不是给一个空分数。
+
+---
 
 ---
 
@@ -177,12 +210,24 @@ cp -r dsh-reduce-ai "$HOME/.dsh/profiles/main/node_modules/dsh-sop-aigc"
 ```
 .
 ├── index.js            # 宿主侧入口
-├── client.js           # 前端（五个页面）
+├── client.js           # 前端（五个页面 + 首页环境完整性卡）
 ├── cordis.patch.yml    # loader 行
+├── package.json        # setup 脚本：npm run setup
+├── scripts/
+│   └── setup.mjs       # 首装：找 64 位 Python → 装依赖 → 下模型 → 自检
+├── engine/             # 内置 SOP 引擎（clone 即用）
+│   ├── sop.py          # 状态机：detect / plan / stage / review / gate
+│   ├── webapp.py       # 独立状态台（可选）
+│   ├── 02_engine/      # D1 / D2a / D2b / D3 / 融合 / 处方 / 润色 / 复核 / 门禁
+│   ├── tools/          # detect_one.py、bootstrap_models.py、convert_fp16.py …
+│   ├── skills/         # 改写技能（SKILL.md + references）
+│   ├── 00_config/      # sop.yaml · routing.yaml · terms.txt · calibration.json
+│   ├── models/         # 模型权重（.gitignore；首装下载）
+│   └── 01_input … 09_acceptance   # 空目录，跑起来才写产物
 ├── lib/
-│   ├── api.js          # /sop-aigc/api 全部路由
+│   ├── api.js          # /sop-aigc/api 全部路由（含 /env/integrity、/env/bootstrap）
 │   ├── engine.js       # 引擎子进程与产物读取
-│   ├── detect.js       # 单段复检常驻进程
+│   ├── python.js       # 解释器桥：64 位探测、依赖体检、子进程
 │   ├── rewrite.js      # 改写链路与三道闸门
 │   ├── recipes.js      # 配方与自动触发规则
 │   ├── repair.js       # 一键修复机检
@@ -194,11 +239,11 @@ cp -r dsh-reduce-ai "$HOME/.dsh/profiles/main/node_modules/dsh-sop-aigc"
 │   ├── textpack.js     # 文本打包与预算裁切
 │   ├── draftops.js     # draft 读写
 │   ├── config.js       # 配置解析
-│   ├── python.js       # 解释器桥
 │   ├── intake.py       # 上传封存
 │   └── layout.py       # DOCX 文档顺序导出
 ├── docs/
 │   ├── DETAIL.md       # 实现细节、接口清单、实测记录
+│   ├── INSTALL.md      # 首装与排错
 │   ├── recipes.md      # 配方系统与实测降幅
 │   └── screenshots/    # README 截图（正文已隐去）
 └── locale/             # 中英文案

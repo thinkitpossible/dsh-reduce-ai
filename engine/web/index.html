@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2eddf">
+  <meta name="description" content="SOP 论文 AI 痕迹检测与修订流程的本地实验室状态台">
+  <title>SOP · 论文实验室仪器台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至状态台</a>
+  <div class="paper-field" aria-hidden="true"></div>
+  <div class="edition-rail" aria-hidden="true">
+    <span>SOP—03</span><i></i><span>LOCAL INSTRUMENT</span><i></i><span>2026</span>
+  </div>
+
+  <div class="page-shell">
+    <header class="masthead reveal">
+      <div class="brand-mark" aria-label="SOP 本地研究仪器">
+        <svg viewBox="0 0 52 52" role="img" aria-hidden="true">
+          <circle cx="26" cy="26" r="21"></circle>
+          <path d="M26 5v8M26 39v8M5 26h8M39 26h8"></path>
+          <path class="brand-needle" d="M26 26L38 15"></path>
+          <circle class="brand-core" cx="26" cy="26" r="3"></circle>
+        </svg>
+        <div><strong>SOP / LAB</strong><small>论文流程观测与控制台</small></div>
+      </div>
+      <div class="masthead-center"><span>RESEARCH INSTRUMENT</span><span>ISSUE Nº 03</span></div>
+      <div class="live-block">
+        <div class="status-seal" id="status-badge" data-state="idle" role="status" aria-live="polite">
+          <span class="status-light" aria-hidden="true"></span>
+          <span id="status-label">待机</span>
+        </div>
+        <time id="server-clock">同步本地时间…</time>
+      </div>
+    </header>
+
+    <div class="calibration-rule" aria-hidden="true"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+
+    <main id="main" tabindex="-1">
+      <section class="hero reveal" aria-labelledby="page-title">
+        <div class="hero-index" aria-hidden="true">实<br>验<br>记<br>录</div>
+        <div class="hero-copy">
+          <p class="kicker">LOCAL-FIRST · SIX-STAGE PIPELINE · NO CLOUD</p>
+          <h1 id="page-title">论文实验室<em>仪器台</em></h1>
+          <p class="hero-deck">观测每一次检测、修订与复核。让文本的细微变化，成为可读、可追溯的实验信号。</p>
+        </div>
+        <div class="specimen-note">
+          <span class="specimen-number">03</span>
+          <div><strong>本地闭环</strong><p>输入封存 → 原稿检测<br>定向修订 → 门禁验收</p></div>
+        </div>
+      </section>
+
+      <section class="intake reveal" aria-labelledby="intake-title">
+        <header class="section-heading">
+          <div><p class="section-no">00 / INTAKE</p><h2 id="intake-title">输入封存</h2></div>
+          <span class="intake-limits" id="intake-limits">DOCX · MD · TXT · ≤ 8 MB</span>
+        </header>
+        <div class="intake-grid">
+          <form id="upload-form" class="upload-form" novalidate>
+            <label class="drop-zone" id="drop-zone" for="file-input">
+              <input type="file" id="file-input" accept=".docx,.md,.markdown,.txt" hidden>
+              <span class="drop-glyph" aria-hidden="true">⇪</span>
+              <strong id="drop-title">把文章拖到这里，或点击选择文件</strong>
+              <small id="drop-note">支持 Word .docx、Markdown .md、纯文本 .txt。封存后，本次实验只读这一份输入。</small>
+            </label>
+            <div class="upload-actions">
+              <button class="upload-button" id="upload-button" type="submit" disabled><span>封存输入</span><b aria-hidden="true">↥</b></button>
+              <p class="upload-note" id="upload-note" role="status" aria-live="polite">尚未选择文件。</p>
+            </div>
+          </form>
+          <div class="intake-ledger-wrap">
+            <dl class="intake-ledger" aria-label="当前输入档案">
+              <div><dt>FILE / 文件名</dt><dd id="input-name">—</dd></div>
+              <div><dt>SCALE / 规模</dt><dd id="input-scale">—</dd></div>
+              <div><dt>DIGEST / 校验</dt><dd id="input-digest">—</dd></div>
+              <div><dt>SEALED / 封存时间</dt><dd id="input-sealed">—</dd></div>
+            </dl>
+            <p class="intake-hint" id="intake-hint">封存后，下方六步流程会以这份文章为唯一输入重新开始。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="workbench reveal" aria-label="流程运行观测">
+        <article class="steps-panel" aria-labelledby="steps-title">
+          <header class="section-heading">
+            <div><p class="section-no">01 / SEQUENCE</p><h2 id="steps-title">六步流程记录</h2></div>
+            <div class="round-readout"><span>ROUND</span><strong><b id="current-round">0</b><i>/</i><b id="max-rounds">3</b></strong></div>
+          </header>
+          <div class="message-strip">
+            <span class="strip-label">CURRENT SIGNAL</span>
+            <p id="status-message" aria-live="polite">正在读取实验记录…</p>
+            <span id="current-step-label">STEP 00</span>
+          </div>
+          <ol class="step-list" id="step-list">
+            <li class="step-row" data-step="0" data-status="idle">
+              <span class="step-node"><b>00</b></span><div class="step-copy"><h3>原稿检测</h3><p>解析输入，融合多维 AI 痕迹信号</p><small></small></div><span class="step-state">待机</span>
+            </li>
+            <li class="step-row" data-step="1" data-status="idle">
+              <span class="step-node"><b>01</b></span><div class="step-copy"><h3>修订处方</h3><p>锁定风险段落，生成最小干预计划</p><small></small></div><span class="step-state">待机</span>
+            </li>
+            <li class="step-row" data-step="2" data-status="idle">
+              <span class="step-node"><b>02</b></span><div class="step-copy"><h3>定向改写</h3><p>保护引用与数据，执行学术润色</p><small></small></div><span class="step-state">待机</span>
+            </li>
+            <li class="step-row" data-step="3" data-status="idle">
+              <span class="step-node"><b>03</b></span><div class="step-copy"><h3>逐段评估</h3><p>记录修改差异，重测残留痕迹</p><small></small></div><span class="step-state">待机</span>
+            </li>
+            <li class="step-row" data-step="4" data-status="idle">
+              <span class="step-node"><b>04</b></span><div class="step-copy"><h3>保真复核</h3><p>核对引文、术语、数字与论证边界</p><small></small></div><span class="step-state">待机</span>
+            </li>
+            <li class="step-row" data-step="5" data-status="idle">
+              <span class="step-node"><b>05</b></span><div class="step-copy"><h3>质量门禁</h3><p>判断收敛结果，冻结终稿与证据</p><small></small></div><span class="step-state">待机</span>
+            </li>
+          </ol>
+        </article>
+
+        <aside class="control-panel" aria-labelledby="control-title">
+          <header class="section-heading inverse"><div><p class="section-no">02 / CONTROL</p><h2 id="control-title">运行控制</h2></div><span class="local-tag">LOCAL</span></header>
+          <div class="progress-instrument">
+            <div class="progress-ring">
+              <svg viewBox="0 0 124 124" role="img" aria-labelledby="progress-title">
+                <title id="progress-title">全流程进度</title>
+                <circle class="ring-track" cx="62" cy="62" r="52"></circle>
+                <circle class="ring-ticks" cx="62" cy="62" r="45"></circle>
+                <circle class="ring-value" id="progress-ring" cx="62" cy="62" r="52"></circle>
+              </svg>
+              <div><strong id="progress-number">0</strong><span>%</span><small>COMPLETE</small></div>
+            </div>
+            <progress id="progress-native" max="100" value="0" aria-label="全流程进度">0%</progress>
+          </div>
+          <dl class="run-metadata">
+            <div><dt>RUN ID</dt><dd id="run-id">—</dd></div>
+            <div><dt>VERDICT</dt><dd id="verdict">待判定</dd></div>
+          </dl>
+          <form id="run-form">
+            <fieldset class="mode-switch">
+              <legend>运行模式</legend>
+              <div class="segments">
+                <input type="radio" name="mode" id="mode-auto" value="auto" checked>
+                <label for="mode-auto">自动推进<small>AUTO</small></label>
+                <input type="radio" name="mode" id="mode-manual" value="manual">
+                <label for="mode-manual">手动草稿<small>MANUAL</small></label>
+              </div>
+            </fieldset>
+            <label class="fresh-control" for="fresh"><input type="checkbox" id="fresh" checked><span><strong>全新实验</strong><small id="fresh-description">清除本轮续跑标记，从初始阶段启动</small></span></label>
+            <p class="mode-note" id="mode-note">自动模式将在质量门禁后推进；出现草稿缺口时转入等待。</p>
+            <div class="control-actions">
+              <button class="run-button" id="run-button" type="submit"><span>启动实验</span><b aria-hidden="true">↗</b></button>
+              <button class="stop-button" id="stop-button" type="button" disabled><span>停止当前子进程</span><b aria-hidden="true">■</b></button>
+            </div>
+          </form>
+          <section class="waiting-ticket" id="waiting-panel" hidden aria-labelledby="waiting-title">
+            <span class="ticket-punch" aria-hidden="true"></span>
+            <p class="section-no">MANUAL INPUT REQUIRED</p><h3 id="waiting-title">等待草稿放入仪器</h3>
+            <p>请完成草稿并保存到以下路径，然后选择“续跑”再次启动：</p>
+            <code id="waiting-path">05_draft/draft_v1.json</code>
+          </section>
+          <div class="error-ledger" id="error-panel" hidden><strong>异常记录</strong><ul id="error-list"></ul></div>
+        </aside>
+      </section>
+
+      <section class="metric-ledger reveal" aria-labelledby="metrics-title">
+        <header class="ledger-heading"><p class="section-no">03 / MEASUREMENTS</p><h2 id="metrics-title">核心测量</h2><span id="metric-caption">等待报告信号</span></header>
+        <div class="metric-grid">
+          <article class="metric metric-primary">
+            <div class="metric-label"><span>综合 AI 分</span><small>COMPOSITE / V0 → CURRENT</small></div>
+            <div class="score-comparison"><strong id="metric-v0">—</strong><span class="metric-arrow" aria-hidden="true">⟶</span><strong id="metric-current">—</strong></div>
+            <div class="metric-foot"><span id="metric-delta">基线与当前轮次</span><progress id="score-meter" max="1" value="0" aria-label="当前综合 AI 分"></progress></div>
+          </article>
+          <article class="metric">
+            <div class="metric-label"><span>文本修改率</span><small>CHANGE RATIO</small></div>
+            <div class="metric-value"><strong id="metric-change">—</strong><span>%</span></div>
+            <p class="metric-note">以状态记录的正文口径为准</p>
+          </article>
+          <article class="metric">
+            <div class="metric-label"><span>模型平均分歧</span><small>MEAN DISAGREEMENT</small></div>
+            <div class="metric-value"><strong id="metric-disagree">—</strong><span>%</span></div>
+            <p class="metric-note">分歧越高，绝对分数越需谨慎解读</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="evidence-grid reveal" aria-label="日志与报告">
+        <article class="log-panel" aria-labelledby="logs-title">
+          <header class="section-heading inverse log-heading">
+            <div><p class="section-no">04 / TRACE</p><h2 id="logs-title">运行轨迹</h2></div>
+            <div class="log-tools"><button id="follow-log" type="button" aria-pressed="true">跟随最新</button><button id="refresh-log" type="button">刷新日志</button></div>
+          </header>
+          <div class="log-file"><span>ACTIVE LOG</span><code id="log-file">尚未指定日志文件</code><i class="terminal-light" aria-hidden="true"></i></div>
+          <div class="log-viewport" id="log-viewport" tabindex="0" aria-label="运行日志，可滚动查看"><div id="log-lines" class="log-lines"><p class="log-empty">等待第一条实验记录。</p></div></div>
+          <footer class="log-footer"><span>stdout / stderr · UTF-8</span><span>每 2 秒同步</span></footer>
+        </article>
+
+        <article class="report-panel" aria-labelledby="reports-title">
+          <header class="section-heading"><div><p class="section-no">05 / REPORTS</p><h2 id="reports-title">轮次报告</h2></div><span class="report-edition">ANALYTICAL RECORD</span></header>
+          <div class="report-tabs" role="group" aria-label="选择报告轮次">
+            <button type="button" data-tag="v0" aria-pressed="true">V0 <small>原稿</small></button>
+            <button type="button" data-tag="v1" aria-pressed="false">V1 <small>首轮</small></button>
+            <button type="button" data-tag="v2" aria-pressed="false">V2 <small>次轮</small></button>
+            <button type="button" data-tag="v3" aria-pressed="false">V3 <small>末轮</small></button>
+          </div>
+          <div id="report-content" class="report-content" aria-live="polite"><p class="empty-copy">正在调取分析记录…</p></div>
+          <details class="raw-record"><summary>查看报告元数据</summary><pre id="report-json">{}</pre></details>
+          <a class="report-download" id="report-download" href="/api/file?relpath=03_report/report_v0.json" download>下载当前报告 JSON <span aria-hidden="true">↓</span></a>
+        </article>
+      </section>
+
+      <section class="artifact-section reveal" aria-labelledby="artifacts-title">
+        <header class="section-heading"><div><p class="section-no">06 / DELIVERY</p><h2 id="artifacts-title">交付物档案架</h2></div><span id="artifact-count" class="artifact-count">00 ITEMS</span></header>
+        <div class="primary-downloads" id="primary-downloads" aria-label="主要产物快捷下载"></div>
+        <div class="artifact-table-wrap"><table class="artifact-table"><caption>08_final 与 09_acceptance 中的主要交付产物</caption><thead><tr><th scope="col">档案 / FILE</th><th scope="col">类别</th><th scope="col">大小</th><th scope="col">修改时间</th><th scope="col"><span class="sr-only">下载</span></th></tr></thead><tbody id="artifact-list"><tr><td colspan="5" class="empty-row">正在清点档案架…</td></tr></tbody></table></div>
+      </section>
+    </main>
+
+    <footer class="colophon"><span>SOP / 论文实验室仪器台</span><span>127.0.0.1 · 本地数据不出机</span><span>OBSERVE · REVISE · VERIFY</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

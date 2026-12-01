@@ -2,6 +2,8 @@
     - id: sop-aigc
       name: dsh-sop-aigc
       config:
-        root: sop_aigc
-        python: python
+        # 仓库内置引擎副本，clone 即用；换成外部引擎目录时写绝对路径
+        root: engine
+        # 留空表示自动探测 64 位 Python；也可写绝对路径
+        python: ""
         apiPrefix: /sop-aigc/api

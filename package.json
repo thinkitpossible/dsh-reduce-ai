@@ -1,9 +1,9 @@
 {
   "name": "dsh-sop-aigc",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "type": "module",
-  "description": "AIGC detection → directed revision → review → gate loop, mounted in the sidebar with per-step pages.",
+  "description": "AIGC detection → directed revision → review → gate loop, mounted in the sidebar with per-step pages. Ships the SOP engine and a first-install model bootstrap that pulls weights from domestic mirrors.",
   "keywords": ["dsh-plugin", "thesis", "aigc", "rewrite", "writing"],
   "license": "MIT",
   "repository": {
@@ -13,6 +13,12 @@
   "homepage": "https://github.com/thinkitpossible/dsh-reduce-ai#readme",
   "bugs": {
     "url": "https://github.com/thinkitpossible/dsh-reduce-ai/issues"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "setup:check": "node scripts/setup.mjs --check",
+    "setup:models": "node scripts/setup.mjs --skip-deps",
+    "setup:deps": "node scripts/setup.mjs --skip-models"
   },
   "exports": {
     ".": "./index.js",
@@ -24,6 +30,8 @@
     "index.js",
     "client.js",
     "lib",
+    "engine",
+    "scripts",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",

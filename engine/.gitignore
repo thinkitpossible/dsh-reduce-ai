@@ -1,0 +1,43 @@
+# ---- 模型权重：首装由 tools/bootstrap_models.py 从国内镜像下载，不进仓库 ----
+models/
+
+# ---- 运行产物与用户数据：引擎跑一遍会生成，仓库里保持空目录 ----
+01_input/*
+!01_input/.gitkeep
+03_report/*
+!03_report/.gitkeep
+04_plan/*
+!04_plan/.gitkeep
+05_draft/*
+!05_draft/.gitkeep
+06_review/*
+!06_review/.gitkeep
+07_gate/*
+!07_gate/.gitkeep
+08_final/*
+!08_final/.gitkeep
+09_acceptance/*
+!09_acceptance/.gitkeep
+logs/*
+!logs/.gitkeep
+runs/*
+!runs/.gitkeep
+tests/artifacts/
+
+# 运行期写出的状态与上传记录（含个人文件名，绝不入库）
+00_config/state.json
+00_config/upload.json
+01_input/uploads/
+
+# 标定语料来自作者自己的文档，属于用户数据，不入库；
+# 阈值数值已固化在 00_config/calibration.json，缺语料时 run 会跳过重标定。
+calib/*
+!calib/.gitkeep
+
+# ---- 缓存 ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+*.tmp
+.runtime/

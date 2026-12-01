@@ -4,7 +4,7 @@
 
 ![上传页](screenshots/01-intake.png)
 
-引擎是一个独立的本地项目（`sop.py` 及其 `00_config` … `09_acceptance` 产物树），插件按「设置」页里填的根目录去找它。插件负责三件事：把引擎当子进程驱动、把产物读成页面、把需要模型的那几步交给 Harness 当前的模型。
+引擎代码内置在 `engine/`（`sop.py` 及其 `00_config` … `09_acceptance` 产物树），模型权重不随仓库分发，首装由 `scripts/setup.mjs` 或首页卡片从国内镜像下载。插件负责三件事：把引擎当子进程驱动、把产物读成页面、把需要模型的那几步交给 Harness 当前的模型。
 
 ## 哪些步骤用模型
 
@@ -144,8 +144,8 @@
 
 只注册一条前缀路由 `/sop-aigc/api`（可配置），仅接受同源请求（`Origin` 与 `Sec-Fetch-Site`）。不写会话事件、不注入提示词、不注册 agent 工具。
 
-- 读：`/ping` `/state` `/logs` `/document` `/report` `/plan` `/draft` `/review`（含 gate）`/gate` `/artifacts` `/file` `/asset` `/models` `/job` `/overrides` `/skills` `/context` `/recipes` `/detect/status`
-- 写：`/upload` `/run` `/engine` `/stop` `/settings` `/purge`
+- 读：`/ping` `/state` `/logs` `/document` `/report` `/plan` `/draft` `/review`（含 gate）`/gate` `/artifacts` `/file` `/asset` `/models` `/job` `/overrides` `/skills` `/context` `/recipes` `/detect/status` `/env/integrity` `/env/bootstrap`
+- 写：`/upload` `/run` `/engine` `/stop` `/settings` `/purge` `/env/bootstrap`
 - AI：`/ai/plan` `/ai/polish` `/ai/review` `/ai/chat` `/ai/rewrite/targets` `/ai/rewrite/one` `/ai/rewrite/apply` `/ai/rewrite/intent` `/ai/summary`
 - 编辑：`/para/edit` `/para/revert`
 - 引擎命令白名单：`detect` `calibrate` `plan` `stage` `review` `changelog` `gate` `verify`；产物路径限制在引擎根目录内。

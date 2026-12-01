@@ -918,6 +918,132 @@ window.__ModuleLoader__.load({
 
     /* ------------------------------------------------------------------ pages */
 
+    /**
+     * First-install guard on the 首页.
+     *
+     * A fresh clone has the code but no models and possibly no 64-bit Python, so
+     * this card lists every piece the engine needs (engine entry, interpreter,
+     * python deps, three detector models, config, skills) and can fetch the missing
+     * weights from a domestic mirror in one click.
+     */
+    function EnvCard(props) {
+      const { base } = props
+      const poll = usePoll(`${base}/env/integrity`, 12000, true)
+      const [busy, setBusy] = useState('')
+      const [error, setError] = useState('')
+      const [job, setJob] = useState(null)
+      const [watching, setWatching] = useState(false)
+      const data = poll.data
+      const checks = Array.isArray(data?.checks) ? data.checks : []
+      const models = Array.isArray(data?.models) ? data.models : []
+      const hints = Array.isArray(data?.hints) ? data.hints : []
+      const running = busy.length > 0 || (job?.running ?? data?.bootstrap?.running) === true
+
+      // While a first-install job runs, poll its own endpoint (1.5 s) instead of
+      // waiting for the 12 s integrity cycle.
+      useEffect(() => {
+        if (!watching) return undefined
+        let stopped = false
+        const tick = async () => {
+          try {
+            const response = await fetch(apiPath(base, '/env/bootstrap'))
+            const payload = await response.json()
+            if (stopped) return
+            const next = payload?.bootstrap ?? null
+            setJob(next)
+            if (next?.running !== true) {
+              setWatching(false)
+              void poll.reload()
+            }
+          } catch {
+            /* keep the timer alive; the next tick retries */
+          }
+        }
+        void tick()
+        const timer = setInterval(() => { void tick() }, 1500)
+        return () => { stopped = true; clearInterval(timer) }
+      }, [base, watching])
+
+      const start = useCallback(async (body) => {
+        setError('')
+        setBusy(body.deps === true ? 'deps' : 'models')
+        try {
+          const payload = await postJson(apiPath(base, '/env/bootstrap'), body)
+          setJob(payload?.bootstrap ?? null)
+          setWatching(true)
+        } catch (failure) {
+          setError(failure?.message ?? String(failure))
+        } finally {
+          setBusy('')
+        }
+      }, [base])
+
+      const checkRows = []
+      for (const check of checks) {
+        const tone = check.state === 'ok' ? 'ok' : check.state === 'warn' ? 'warn' : 'high'
+        checkRows.push(e('b', { key: `${check.id}-k` }, check.label))
+        checkRows.push(e(
+          'span',
+          { key: `${check.id}-v`, title: check.detail, style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' } },
+          e(Badge, { tone }, check.state === 'ok' ? '就绪' : check.state === 'warn' ? '降级' : '缺失'),
+          e('span', { className: 'sop-mono', style: { fontSize: 11, wordBreak: 'break-all' } }, check.detail ?? ''),
+        ))
+      }
+
+      const modelRows = models.map((model) => e(
+        'div',
+        { key: model.key, className: 'sop-row', style: { alignItems: 'center', gap: 8 } },
+        e(Badge, { tone: model.ready ? 'ok' : 'high' }, model.key.toUpperCase()),
+        e('span', { style: { fontSize: 12 } }, model.label),
+        e('span', { className: 'sop-note', style: { fontSize: 11 } }, model.ready ? `${model.mb} MB` : `缺失 · 约 ${model.approxGb} GB`),
+      ))
+
+      const progress = job ?? data?.bootstrap ?? null
+      const lines = Array.isArray(progress?.lines) ? progress.lines : []
+
+      return e(
+        Card,
+        { title: '环境完整性 · 首装引导', style: { marginTop: 12 } },
+        e(
+          'div',
+          { className: 'sop-row', style: { alignItems: 'center' } },
+          e(Badge, { tone: data?.ok === true ? 'ok' : 'warn' }, data?.ok === true ? '环境完整' : '待补齐'),
+          e(Badge, { tone: 'muted' }, data?.python ?? '解析解释器…'),
+          e('div', { className: 'sop-head-spacer', style: { flex: 1 } }),
+          e(Button, { kind: 'ghost', onClick: () => { void poll.reload() } }, '重新体检'),
+        ),
+        poll.loading && data === null ? e('div', { className: 'sop-note', style: { marginTop: 8 } }, '体检中…') : null,
+        data !== null && checks.length > 0 ? e('div', { className: 'sop-kv', style: { marginTop: 10 } }, checkRows) : null,
+        modelRows.length > 0 ? e('div', { style: { marginTop: 10, display: 'grid', gap: 6 } }, modelRows) : null,
+        e(
+          'div',
+          { style: { marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } },
+          e(Button, {
+            kind: data?.ok === true ? 'ghost' : 'primary',
+            disabled: running,
+            onClick: () => { void start({ models: true }) },
+          }, busy === 'models' ? '启动中…' : (data?.ok === true ? '补装缺失模型' : '下载缺失模型（国内镜像）')),
+          e(Button, {
+            disabled: running,
+            onClick: () => { void start({ deps: true }) },
+            title: '从清华 PyPI 源安装 engine/requirements.txt',
+          }, busy === 'deps' ? '启动中…' : '安装 Python 依赖'),
+          progress?.running === true ? e(Badge, { tone: 'warn' }, `运行中：${progress.step ?? progress.kind ?? ''}`) : null,
+        ),
+        hints.length > 0
+          ? e('div', { className: 'sop-note', style: { marginTop: 8 } }, hints.map((hint, index) => `${index + 1}. ${hint}`).join('  '))
+          : null,
+        lines.length > 0
+          ? e(
+            'pre',
+            { style: { marginTop: 8, maxHeight: 168, overflow: 'auto', fontSize: 11, lineHeight: 1.55, padding: 8, borderRadius: 6, background: 'var(--dsw-alias-fill-quaternary)' } },
+            lines.join('\n'),
+          )
+          : null,
+        error.length > 0 ? e('div', { className: 'sop-warn', style: { marginTop: 8 } }, error) : null,
+      )
+    }
+
     /** Page 00: upload the article and fetch its report. */
     function IntakePage(props) {
       const { base, snapshot, models, onRefresh, navigate } = props
@@ -1016,6 +1142,7 @@ window.__ModuleLoader__.load({
           running ? e(Badge, { tone: 'warn' }, '引擎运行中') : null,
           e(Button, { kind: 'ghost', onClick: onRefresh }, '刷新'),
         ),
+        e(EnvCard, { base }),
         e(
           'div',
           { className: 'sop-split' },
